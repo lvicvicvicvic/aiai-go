@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AIAI</title>
+<style>html,body{margin:0;height:100%;background:#fbeff1}#go{display:none;position:fixed;left:24px;right:24px;top:45%;padding:16px;border-radius:99px;background:#e8b8b7;color:#111;text-align:center;font:700 18px/1.4 "PingFang TC","Noto Sans TC",sans-serif;text-decoration:none}</style>
+</head><body><a id="go" href="https://www.aiai.com.tw/">繼續逛官網</a>
+<script>
+// AIAI 轉接頁。在 LINE 裡按完許可會先到這裡，馬上帶回官網。沒有追蹤碼，不存客人資料。
+(() => {
+  const ID = '2013444993-6BagC7EC', HOME = 'https://www.aiai.com.tw/', BORN = 'go_t0';
+  const url = new URL(location.href), state = url.searchParams.get('liff.state');
+  const q = state ? new URLSearchParams(state.slice(state.indexOf('?') + 1)) : url.searchParams;
+  const test = /^t([12])$/.exec(q.get('k') || '');
+  let t0 = Date.now();
+  try { t0 = +sessionStorage[BORN] || t0; sessionStorage[BORN] = t0; } catch {}
+  let friend = 'x', gone = false;
+  const back = () => {
+    if (!test) return HOME;
+    const tap = +q.get('s') || 0, kept = /^AIAItest[A-Za-z0-9_-]{180}$/.test(q.get('fbclid') || '') ? 1 : 0;
+    return HOME + 'jump-test?back=' + test[1] + '&ms=' + (Date.now() - t0) + '&all=' + (tap ? Date.now() - tap : 0) + '&f=' + friend + '&p=' + kept;
+  };
+  const leave = () => {
+    if (gone) return;
+    gone = true;
+    try { sessionStorage.removeItem(BORN); } catch {}
+    const to = back(), go = document.getElementById('go');
+    go.href = to;
+    location.replace(to);
+    setTimeout(() => location.replace(to), 2000); // 有些安卓會把第一次轉頁吃掉
+    setTimeout(() => { go.style.display = 'block'; }, 2600);
+  };
+  if (!/ Line\//.test(navigator.userAgent)) { // LINE 沒打開，人還在別的 App 裡，退回他原本那一頁
+    if (history.length > 1) history.back();
+    setTimeout(() => location.replace(test ? HOME + 'jump-test' : HOME), 3000);
+    return;
+  }
+  setTimeout(leave, Math.max(0, 5000 - (Date.now() - t0)));
+  const direct = state && test?.[1] === '2'; // 第 2 種少轉一次頁
+  if (direct) history.replaceState(null, '', location.pathname + state + location.hash);
+  const sdk = document.createElement('script');
+  sdk.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+  sdk.onerror = leave;
+  sdk.onload = async () => {
+    try {
+      await liff.init({ liffId: ID, withLoginOnExternalBrowser: false });
+      try { friend = (await liff.getFriendship()).friendFlag ? '1' : '0'; } catch { friend = 'e'; }
+    } catch { friend = 'i'; }
+    leave();
+  };
+  document.head.appendChild(sdk);
+})();
+</script></body></html>
