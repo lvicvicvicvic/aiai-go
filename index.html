@@ -18,7 +18,7 @@
   const back = () => {
     if (!test) return HOME;
     const tap = +q.get('s') || 0, kept = /^AIAItest[A-Za-z0-9_-]{180}$/.test(q.get('fbclid') || '') ? 1 : 0;
-    return HOME + 'jump-test?back=' + test[1] + '&ms=' + (Date.now() - t0) + '&all=' + (tap ? Date.now() - tap : 0) + '&f=' + friend + '&p=' + kept;
+    return HOME + 'jump-test?back=' + test[1] + '&t0=' + t0 + '&all=' + (tap ? Date.now() - tap : 0) + '&f=' + friend + '&p=' + kept;
   };
   const leave = () => {
     if (gone) return;
