@@ -87,6 +87,12 @@ const choice = liff.requestFriendship();
 if (!choice || typeof choice.then !== 'function') return;
 clearTimeout(watchdog);
 watchdog = setTimeout(leave, 25000);
+setTimeout(() => {
+if (gone) return;
+const go = document.getElementById('go');
+go.href = back();
+go.style.display = 'block';
+}, 5000);
 await choice;
 if (gone) return;
 clearTimeout(watchdog);
