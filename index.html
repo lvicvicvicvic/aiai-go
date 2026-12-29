@@ -1,53 +1,123 @@
 <!doctype html>
 <html lang="zh-Hant"><head>
-<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AIAI</title>
+<link rel="preconnect" href="https://static.line-scdn.net"><link rel="preconnect" href="https://pgezulvaidbxkgsmgsbq.supabase.co" crossorigin><link rel="preconnect" href="https://www.aiai.com.tw">
 <style>html,body{margin:0;height:100%;background:#fbeff1}#go{display:none;position:fixed;left:24px;right:24px;top:45%;padding:16px;border-radius:99px;background:#e8b8b7;color:#111;text-align:center;font:700 18px/1.4 "PingFang TC","Noto Sans TC",sans-serif;text-decoration:none}</style>
 </head><body><a id="go" href="https://www.aiai.com.tw/">繼續逛官網</a>
 <script>
-// AIAI 轉接頁。在 LINE 裡按完許可會先到這裡，馬上帶回官網。沒有追蹤碼，不存客人資料。
+setTimeout(function () {
+if (window.running) return;
+document.getElementById('go').style.display = 'block';
+location.replace('https://www.aiai.com.tw/');
+}, 5000);
+</script>
+<script>
 (() => {
-  const ID = '2013444993-6BagC7EC', HOME = 'https://www.aiai.com.tw/', BORN = 'go_t0';
-  const url = new URL(location.href), state = url.searchParams.get('liff.state');
-  const q = state ? new URLSearchParams(state.slice(state.indexOf('?') + 1)) : url.searchParams;
-  const test = /^t([12])$/.exec(q.get('k') || '');
-  let t0 = Date.now();
-  try { t0 = +sessionStorage[BORN] || t0; sessionStorage[BORN] = t0; } catch {}
-  let friend = 'x', gone = false;
-  const back = () => {
-    if (!test) return HOME;
-    const tap = +q.get('s') || 0, kept = /^AIAItest[A-Za-z0-9_-]{180}$/.test(q.get('fbclid') || '') ? 1 : 0;
-    return HOME + 'jump-test?back=' + test[1] + '&t0=' + t0 + '&all=' + (tap ? Date.now() - tap : 0) + '&f=' + friend + '&p=' + kept;
-  };
-  const leave = () => {
-    if (gone) return;
-    gone = true;
-    try { sessionStorage.removeItem(BORN); } catch {}
-    const to = back(), go = document.getElementById('go');
-    go.href = to;
-    location.replace(to);
-    setTimeout(() => location.replace(to), 2000); // 有些安卓會把第一次轉頁吃掉
-    setTimeout(() => { go.style.display = 'block'; }, 2600);
-  };
-  if (!/ Line\//.test(navigator.userAgent)) { // LINE 沒打開，人還在別的 App 裡，退回他原本那一頁
-    if (history.length > 1) history.back();
-    setTimeout(() => location.replace(test ? HOME + 'jump-test' : HOME), 3000);
-    return;
-  }
-  setTimeout(leave, Math.max(0, 5000 - (Date.now() - t0)));
-  const direct = state && test?.[1] === '2'; // 第 2 種少轉一次頁
-  if (direct) history.replaceState(null, '', location.pathname + state + location.hash);
-  const sdk = document.createElement('script');
-  sdk.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
-  sdk.onerror = leave;
-  sdk.onload = async () => {
-    try {
-      await liff.init({ liffId: ID, withLoginOnExternalBrowser: false });
-      try { friend = (await liff.getFriendship()).friendFlag ? '1' : '0'; } catch { friend = 'e'; }
-    } catch { friend = 'i'; }
-    leave();
-  };
-  document.head.appendChild(sdk);
+const WAY = 2;
+const WAIT = 300;
+const ID = '2013444993-6BagC7EC', HOME = 'https://www.aiai.com.tw/', BORN = 'go_t0', OUT = 'go_out';
+const SAVE = 'https://pgezulvaidbxkgsmgsbq.supabase.co/functions/v1/claude-line-jump/save';
+const url = new URL(location.href), state = url.searchParams.get('liff.state');
+const q = state ? new URLSearchParams(state.slice(state.indexOf('?') + 1)) : url.searchParams;
+const get = (n, ok) => { const v = q.get(n) || ''; return ok.test(v) ? v : ''; };
+const test = get('k', /^t[12]$/).slice(1), code = get('k', /^[\w-]{43}$/), way = +test || WAY;
+const end = +get('d', /^\d{13}$/), live = end > Date.now() && end <= Date.now() + 6e5;
+let t0 = Date.now();
+let friend = 'x', mine = '', gone = false, watchdog;
+const back = () => {
+if (test) {
+const tap = +q.get('s') || 0, kept = get('fbclid', /^AIAItest[A-Za-z0-9_-]{180}$/) ? 1 : 0;
+return HOME + 'jump-test?back=' + test + '&t0=' + t0 + '&all=' + (tap ? Date.now() - tap : 0) + '&f=' + friend + '&p=' + kept;
+}
+const ads = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'fbclid']
+.map(n => [n, get(n, /^[\w.~-]{1,500}$/)]).filter(x => x[1]).map(x => x.join('=')).join('&');
+const valid = live && end > Date.now();
+return HOME + (ads && '?' + ads) + (code ? '#ao.' + (valid ? end : 0) + '.' + (valid ? mine : '') : '');
+};
+const leave = () => {
+if (gone) return;
+gone = true;
+clearTimeout(watchdog);
+try { sessionStorage.removeItem(BORN); } catch (e) {}
+const to = back(), go = document.getElementById('go');
+go.href = to;
+const jump = () => {
+try { location.replace(to); } catch { go.style.display = 'block'; }
+};
+setTimeout(jump, 2000);
+setTimeout(() => { go.style.display = 'block'; }, 2600);
+jump();
+};
+watchdog = setTimeout(leave, 5000);
+window.running = true;
+if (!/ Line\//.test(navigator.userAgent)) {
+let again = false;
+try { again = sessionStorage[OUT] > Date.now() - 10000; sessionStorage[OUT] = Date.now(); } catch (e) {}
+const site = () => test ? location.replace(HOME + 'jump-test') : leave();
+if (history.length < 2 || again) return site();
+setTimeout(site, 3000);
+try { history.back(); } catch { site(); }
+return;
+}
+let second = false;
+if (way === 1) try {
+const old = +sessionStorage[BORN];
+second = old > t0 - 10000 && old <= t0;
+if (second) t0 = old;
+sessionStorage[BORN] = t0;
+clearTimeout(watchdog);
+watchdog = setTimeout(leave, Math.max(0, 5000 - (Date.now() - t0)));
+} catch (e) {}
+const token = ['access_token', 'feature_token'].every(n => new RegExp('[#&]' + n + '=[^&]').test(location.hash));
+if ((!second && !token) || (!test && !code)) return leave();
+const offer = async access => {
+if (!access || gone) return;
+mine = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 43);
+const body = JSON.stringify({ line: mine, from: live ? code : '', access });
+const save = () => fetch(SAVE, { method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+redirect: 'error', body }).catch(() => {});
+const sent = save();
+const brief = p => Promise.race([p, new Promise(r => setTimeout(r, WAIT))]);
+if (!live || typeof liff.requestFriendship !== 'function') return brief(sent);
+const status = await liff.getFriendship();
+if (gone || status?.friendFlag !== false) return brief(sent);
+const choice = liff.requestFriendship();
+if (!choice || typeof choice.then !== 'function') return;
+clearTimeout(watchdog);
+watchdog = setTimeout(leave, 25000);
+await choice;
+if (gone) return;
+clearTimeout(watchdog);
+const finish = status => {
+if (gone) return;
+try { if (status?.friendFlag !== false) save(); } finally { leave(); }
+};
+watchdog = setTimeout(finish, WAIT);
+try { finish(await liff.getFriendship()); } catch { finish(); }
+};
+if (state && way === 2) {
+const safe = new URLSearchParams();
+for (const n of ['k', 'd', 's', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'fbclid']) {
+const v = get(n, /^[\w.~-]{1,500}$/);
+if (v) safe.set(n, v);
+}
+try { history.replaceState(null, '', '/aiai-go/?' + safe + location.hash); } catch { return leave(); }
+}
+const sdk = document.createElement('script');
+sdk.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+sdk.onerror = leave;
+sdk.onload = async () => {
+if (gone) return;
+try {
+await liff.init({ liffId: ID, withLoginOnExternalBrowser: false });
+if (gone) return;
+if (!test) await offer(liff.getAccessToken());
+else try { friend = (await liff.getFriendship()).friendFlag ? '1' : '0'; } catch (e) { friend = 'e'; }
+} catch (e) { friend = 'i'; }
+leave();
+};
+document.head.appendChild(sdk);
 })();
 </script></body></html>
